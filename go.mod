@@ -2,6 +2,8 @@ module github.com/sipcapture/homer-app
 
 go 1.26.0
 
+toolchain go1.27.4
+
 require (
 	github.com/Jeffail/gabs v1.4.0
 	github.com/Jeffail/gabs/v2 v2.7.0

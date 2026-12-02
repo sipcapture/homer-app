@@ -13,7 +13,8 @@ if [ "$CONT" = "y" ]; then
  docker run --rm \
   -v $PWD:/app \
   -e GOOS=${GOOS} \
-  golang:1.26 \
+  -e GOTOOLCHAIN=local \
+  golang:1.27.4 \
   bash -c "cd /app && make modules && make all"
 else
   echo "Exiting..."

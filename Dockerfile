@@ -4,9 +4,10 @@ RUN apk add git && git clone https://github.com/sipcapture/homer-ui /app
 WORKDIR /app
 RUN npm install && npm install -g @angular/cli && npm run build
 
-FROM golang:1.26-alpine AS webapi
+FROM golang:1.27.4-alpine AS webapi
 ENV BUILD=20220211-001
 RUN apk --update add git make
+ENV GOTOOLCHAIN=local
 COPY . /homer-app
 WORKDIR /homer-app
 RUN make modules && make all

@@ -1,7 +1,7 @@
 package main
 
 // VERSION
-var VERSION_APPLICATION = "1.5.27"
+var VERSION_APPLICATION = "1.5.28"
 
 // NAME
 var NAME_APPLICATION = "homer-app"

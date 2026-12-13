@@ -3,6 +3,7 @@ package apirouterv1
 import (
 	"github.com/jinzhu/gorm"
 	"github.com/labstack/echo/v4"
+	"github.com/sipcapture/homer-app/auth"
 	controllerv1 "github.com/sipcapture/homer-app/controller/v1"
 	"github.com/sipcapture/homer-app/data/service"
 )
@@ -24,8 +25,8 @@ func RouteAgentsubApis(acc *echo.Group, session *gorm.DB) {
 	acc.GET("/agent/type/:type", ass.GetAgentsubByType)
 
 	acc.GET("/agent/subscribe/:guid", ass.GetAgentsubAgainstGUID)
-	acc.DELETE("/agent/subscribe/:guid", ass.DeleteAgentsubAgainstGUID)
-	acc.PUT("/agent/subscribe/:guid", ass.UpdateAgentsubAgainstGUID)
+	acc.DELETE("/agent/subscribe/:guid", ass.DeleteAgentsubAgainstGUID, auth.IsAdmin)
+	acc.PUT("/agent/subscribe/:guid", ass.UpdateAgentsubAgainstGUID, auth.IsAdmin)
 
 	/* search */
 	acc.POST("/agent/search/:guid/:type", ass.GetAgentSearchByTypeAndGUID)

@@ -22,7 +22,7 @@ type TableAgentLocationSession struct {
 	Node       string    `gorm:"column:node;type:varchar(100);default:'testnode'" json:"node"`
 	Type       string    `gorm:"column:type;type:varchar(200);default:'type'" json:"type"`
 	TTL        int       `gorm:"-" json:"ttl"`
-	TokenGUID  string    `gorm:"column:token_guid;type:uuid" json:"-"`
+	TokenGUID  string    `gorm:"column:token_guid;type:varchar(100)" json:"-"`
 	CreateDate time.Time `gorm:"column:create_date;default:current_timestamp;not null" json:"create_date"`
 	ExpireDate time.Time `gorm:"column:expire_date;not null" json:"expire_date"`
 	Active     int       `gorm:"column:active;type:int;default:1" json:"active"`

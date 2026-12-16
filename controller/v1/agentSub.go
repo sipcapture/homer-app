@@ -185,9 +185,17 @@ func (ass *AgentsubController) AddAgentsubWithKey(c echo.Context) error {
 		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, "Auth-Token header not present or has empty value")
 	}
 
-	_, err = ass.AgentsubService.GetAuthKeyByHeaderToken(authToken)
+	tokenObject, err := ass.AgentsubService.GetAuthKeyByHeaderToken(authToken)
 	if err != nil {
 		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
+	}
+
+	existing, err := ass.AgentsubService.GetAgentsubRecordAgainstGUID(agentSub.GUID)
+	if err != nil {
+		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
+	}
+	if !service.CanReplaceAgentsub(existing, tokenObject.GUID) {
+		return httpresponse.CreateBadResponse(&c, http.StatusForbidden, "agent registration is owned by another auth token")
 	}
 
 	_, err = ass.AgentsubService.DeleteAgentsubAgainstGUID(agentSub.GUID)
@@ -195,6 +203,7 @@ func (ass *AgentsubController) AddAgentsubWithKey(c echo.Context) error {
 		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
 	}
 
+	agentSub.TokenGUID = tokenObject.GUID
 	agentSub.CreateDate = time.Now()
 	agentSub.ExpireDate = time.Now().Add(time.Duration(agentSub.TTL) * time.Second)
 	agentSub.Active = 1
@@ -306,10 +315,6 @@ func (ass *AgentsubController) DeleteAgentsubAgainstGUID(c echo.Context) error {
 		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
 	}
 	reply, err := ass.AgentsubService.GetAgentsubAgainstGUID(guid)
-	if err != nil {
-		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
-	}
-	reply, err = ass.AgentsubService.DeleteAgentsubAgainstGUID(guid)
 	if err != nil {
 		return httpresponse.CreateBadResponse(&c, http.StatusBadRequest, err.Error())
 	}

@@ -13,6 +13,7 @@ import (
 	"sort"
 
 	"github.com/Jeffail/gabs/v2"
+	"github.com/jinzhu/gorm"
 	"github.com/sipcapture/homer-app/config"
 	"github.com/sipcapture/homer-app/model"
 	"github.com/sipcapture/homer-app/utils/exportwriter"
@@ -113,17 +114,17 @@ func (hs *AgentsubService) GetAgentsubAgainstGUIDAndType(guid string, typeReques
 	return AgentsubObject, nil
 }
 
-// GetAuthKeyByHeaderToken gets user auth tokens from database
-func (hs *AgentsubService) GetAuthKeyByHeaderToken(token string) (string, error) {
+// GetAuthKeyByHeaderToken looks up a valid, unexpired auth token by its secret value.
+func (hs *AgentsubService) GetAuthKeyByHeaderToken(token string) (model.TableAuthToken, error) {
 	var tokenObject model.TableAuthToken
 	var count int
 	if err := hs.Session.Debug().Table("auth_token").
-		Where("expire_date > NOW() AND active = true AND token = ? ", token).
+		Where("active = true AND token = ?", token).
 		Find(&tokenObject).Count(&count).Error; err != nil {
-		return "", err
+		return tokenObject, err
 	}
-	if count == 0 {
-		return "", fmt.Errorf("no auth_token found or it has been expired: [%s]", token)
+	if count == 0 || tokenObject.ExpireDate.Before(time.Now()) {
+		return tokenObject, fmt.Errorf("no auth_token found or it has been expired: [%s]", token)
 	}
 
 	tokenObject.LastUsageDate = time.Now()
@@ -131,15 +132,35 @@ func (hs *AgentsubService) GetAuthKeyByHeaderToken(token string) (string, error)
 	if err := hs.Session.Debug().Table("auth_token").
 		Where("token = ?", token).
 		Update(&tokenObject).Error; err != nil {
-		return "", err
+		return tokenObject, err
 	}
-	response, _ := json.Marshal(tokenObject)
-	dataElement, _ := gabs.ParseJSON(response)
+	return tokenObject, nil
+}
 
-	reply := gabs.New()
-	reply.Set("auth record", "message")
-	reply.Set(dataElement.Data(), "data")
-	return reply.String(), nil
+// GetAgentsubRecordAgainstGUID returns the agent row for guid, or (nil, nil) if missing.
+func (hs *AgentsubService) GetAgentsubRecordAgainstGUID(guid string) (*model.TableAgentLocationSession, error) {
+	var AgentsubObject model.TableAgentLocationSession
+	if err := hs.Session.Debug().Table("agent_location_session").
+		Where("guid = ?", guid).
+		First(&AgentsubObject).Error; err != nil {
+		if gorm.IsRecordNotFoundError(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	return &AgentsubObject, nil
+}
+
+// CanReplaceAgentsub reports whether tokenGUID may replace an existing agent registration.
+// Missing rows and legacy rows with an empty TokenGUID are replaceable so upgrades stay compatible.
+func CanReplaceAgentsub(existing *model.TableAgentLocationSession, tokenGUID string) bool {
+	if existing == nil {
+		return true
+	}
+	if existing.TokenGUID == "" {
+		return true
+	}
+	return existing.TokenGUID == tokenGUID
 }
 
 // AddAgentsub creates a new HEPSUB agent session
@@ -175,7 +196,7 @@ func (hs *AgentsubService) UpdateAgentsubAgainstGUID(guid string, data model.Tab
 func (hs *AgentsubService) DeleteAgentsubAgainstGUID(guid string) (string, error) {
 	var AgentsubObject []model.TableAgentLocationSession
 	if err := hs.Session.Debug().Table("agent_location_session").
-		Where("guid = ? OR expire_date < NOW()", guid).
+		Where("guid = ? OR expire_date < ?", guid, time.Now()).
 		Delete(&AgentsubObject).Error; err != nil {
 		logger.Debug(err.Error())
 		return "", err

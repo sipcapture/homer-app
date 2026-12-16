@@ -9,7 +9,7 @@ var TableVersion = map[string]int{
 	"versions":               1,
 	"auth_token":             1,
 	"applications":           1,
-	"agent_location_session": 1,
+	"agent_location_session": 2,
 	"alias":                  1,
 	"global_settings":        1,
 	"hepsub_mapping_schema":  1,

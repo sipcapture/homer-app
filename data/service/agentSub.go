@@ -152,9 +152,13 @@ func (hs *AgentsubService) GetAgentsubRecordAgainstGUID(guid string) (*model.Tab
 }
 
 // CanReplaceAgentsub reports whether tokenGUID may replace an existing agent registration.
-// Missing rows and legacy rows with an empty TokenGUID are replaceable so upgrades stay compatible.
+// Missing rows, expired rows, and legacy rows with an empty TokenGUID are replaceable
+// so upgrades and auth-token rotation stay compatible.
 func CanReplaceAgentsub(existing *model.TableAgentLocationSession, tokenGUID string) bool {
 	if existing == nil {
+		return true
+	}
+	if existing.ExpireDate.Before(time.Now()) {
 		return true
 	}
 	if existing.TokenGUID == "" {

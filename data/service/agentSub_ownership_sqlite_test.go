@@ -96,6 +96,9 @@ func TestAddAgentsubOwnershipViaService(t *testing.T) {
 	if err != nil || existing == nil {
 		t.Fatalf("reload agent: existing=%v err=%v", existing, err)
 	}
+	if existing.TokenGUID != gotA.GUID {
+		t.Fatalf("persisted TokenGUID = %q, want %q", existing.TokenGUID, gotA.GUID)
+	}
 	if !CanReplaceAgentsub(existing, gotA.GUID) {
 		t.Fatal("same token should be allowed to re-register")
 	}
@@ -129,6 +132,9 @@ func TestAddAgentsubOwnershipViaService(t *testing.T) {
 	if err != nil || legacy == nil {
 		t.Fatalf("reload legacy agent: %v", err)
 	}
+	if legacy.TokenGUID != "" {
+		t.Fatalf("legacy TokenGUID = %q, want empty", legacy.TokenGUID)
+	}
 	if !CanReplaceAgentsub(legacy, gotB.GUID) {
 		t.Fatal("unowned legacy row should be replaceable")
 	}
@@ -151,11 +157,17 @@ func TestAddAgentsubOwnershipViaService(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("add expired agent: %v", err)
 	}
-	legacyExpired, err := svc.GetAgentsubRecordAgainstGUID(expiredGUID)
-	if err != nil || legacyExpired == nil {
+	expired, err := svc.GetAgentsubRecordAgainstGUID(expiredGUID)
+	if err != nil || expired == nil {
 		t.Fatalf("reload expired agent: %v", err)
 	}
-	if !CanReplaceAgentsub(legacyExpired, gotB.GUID) {
+	if expired.TokenGUID != gotA.GUID {
+		t.Fatalf("expired TokenGUID = %q, want %q", expired.TokenGUID, gotA.GUID)
+	}
+	if !expired.ExpireDate.Before(time.Now()) {
+		t.Fatalf("expired ExpireDate = %v, want in the past", expired.ExpireDate)
+	}
+	if !CanReplaceAgentsub(expired, gotB.GUID) {
 		t.Fatal("expired row owned by another token should be replaceable")
 	}
 }
